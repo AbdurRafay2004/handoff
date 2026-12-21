@@ -94,7 +94,8 @@ planning and separate plan approval before building.
    live result, tier-scaled up to a full launch runbook. Never `git add -A`;
    stage only what you changed. Every commit revertible.
 6. **Learn** — skill: `learn` (T3 and incidents; T1/T2 need only a CHANGELOG
-   line). Update durable state (STATUS/CHANGELOG via handoff), record
+   line). Update durable state (STATUS slots edited in place within budget, one
+   CHANGELOG line, task moved to done/), record
    learnings, plus one line: what would have prevented this?
 
 ## Delegation (subagents)

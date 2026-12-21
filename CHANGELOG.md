@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.8.0 — 2026-12-21
+
+- STATUS.md budget is now 25 lines **and** 3,000 characters, 300 per line
+  (`_common.STATUS_MAX_*`, mirrored in the lint). A line count alone let a real
+  repo reach 65,000 characters (about 16,000 tokens per session) in 76 lines.
+- SessionStart injects an over-budget STATUS only up to its budget (long lines cut)
+  plus a loud note with the full path and the exact tidy command, so a bloated file
+  can no longer tax every session.
+- Stop checks the character budget, puts the sizes in the note so growth re-nags
+  past the cooldown, gives the tidy command, and says to edit STATUS slots in place
+  instead of appending.
+- New `scripts/handoff_tidy.py`: state report (STATUS size, recent CHANGELOG entry
+  length, `tasks/now/` size, old handoff notes, misfiled tasks) and
+  `--archive-status`, which copies STATUS.md verbatim into `handoffs/` (never
+  overwriting) so pruning never loses text.
+- Lint adds: STATUS characters and line length, long entries among the newest 20
+  CHANGELOG entries, more than 10 tasks in `now/`, handoff notes older than 14 days.
+- Templates: RULES rule 9 makes STATUS / CHANGELOG / tasks / handoffs shared state
+  whose pruning-by-moving is required upkeep, not deleting user work (later rules
+  renumbered; verify is now rule 12). BOOT, CHANGELOG format (one line, link the
+  spec), tasks WORKFLOW (`now/` ≤ 10, close tasks in the work's commit) updated.
+- Skills: setup (fallback block, lint list), ship, workflow and learn say edit STATUS
+  in place within budget, one CHANGELOG line, task to `done/`.
+- 12 new regressions (budget constants match, capped injection, character nag,
+  lint state checks, tidy archive).
+
 ## 2.7.0 — 2026-11-17
 
 - Add the `context-audit` skill: it inventories what loads into every session

@@ -9,8 +9,9 @@ This repo **is a Claude Code and local Codex plugin** named `handoff`. It is not
 It ships a hook-driven **project-memory** system plus an owned **development
 workflow layer** that other repos install. There is no build step and no
 dependency tree — the deliverable is Python hook scripts (stdlib only), a skill
-set, a template tree, and two read-only scripts: `scripts/handoff_lint.py` (run by
-`setup`) and `scripts/context_inventory.py` (run by `context-audit`). CI (`.github/workflows/ci.yml`) runs the stdlib smoke
+set, a template tree, and three scripts: `scripts/handoff_lint.py` (read-only, run by
+`setup`), `scripts/handoff_tidy.py` (state report; `--archive-status` only copies
+STATUS.md into `handoffs/`) and `scripts/context_inventory.py` (read-only, run by `context-audit`). CI (`.github/workflows/ci.yml`) runs the stdlib smoke
 tests in `tests/test_hooks.py` on every push/PR.
 
 The skill set (v1.2.0+): `setup` (scaffolding and drift lint), `context-audit`
@@ -45,7 +46,9 @@ declare a `hooks` field; see commit 1844000). Each hook is a thin `python3` entr
 imports shared logic from `hooks/_common.py`:
 
 - **`sessionstart.py`** (SessionStart) — if the target repo has `.handoff/`, injects
-  `STATUS.md` + `RULES.md` in full plus an on-demand pointer and a one-line list of
+  `STATUS.md` + `RULES.md` (STATUS in full only within its budget — `_common.STATUS_MAX_*`,
+  25 lines / 3,000 characters / 300 per line; over budget it injects the start plus a
+  loud prune note) plus an on-demand pointer and a one-line list of
   open overflow notes in `.handoff/handoffs/` (with age from the date prefix), captures a git baseline
   for the session (**HEAD sha + dirty paths with status codes** — so the Stop hook sees
   committed work too; kept on `resume`/`compact` if one exists), and checks `.handoff/VERSION` against the plugin version
@@ -64,7 +67,7 @@ imports shared logic from `hooks/_common.py`:
   code changed) but didn't update durable state: `STATUS.md` / `CHANGELOG.md` /
   `MAP.md` (structural changes only) / a folder's `CONTEXT.md`. Also flags: task files
   stranded in the `tasks/` root (shown once per session per stray-set), `STATUS.md`
-  over 40 lines, **sentinel paths** (auth/migration/billing/… — configurable via
+  over budget (lines, characters or line length; sizes are in the note, so growth re-nags), **sentinel paths** (auth/migration/billing/… — configurable via
   `.handoff/SENTINELS`, forces the T3 question into the transcript), and an open
   `.handoff/GATE` (machine-readable T3 stall). The nudge says STATUS.md must let a
   fresh session continue, and gives one computed line of commit advice: same

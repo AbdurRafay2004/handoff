@@ -76,7 +76,13 @@ The Stop hook reminds you by default; it never stages or commits for you.
   memory (a durable fact about the user).
 - A fresh session must be able to continue from it: what is in progress, the
   exact next step, anything uncommitted or unverified, decisions made only in chat.
-- Target 25 lines or fewer. If it grows past that, prune into `CHANGELOG.md` / `tasks/`.
+- Budget: 25 lines, 3,000 characters, 300 per line. It is a snapshot: overwrite
+  the slot that changed, never append a dated paragraph. Over budget, the
+  SessionStart hook loads only its start and the Stop hook nags until it is fixed.
+- Pruning is required upkeep, not deleting user work: run
+  `python3 <plugin>/scripts/handoff_tidy.py --archive-status` (copies STATUS.md
+  verbatim to `handoffs/`), then rewrite it in place and move detail to
+  `CHANGELOG.md` / `tasks/` / a handoff note. Never drop content without moving it.
 - Does NOT belong there: "fixed a typo", "ran tests", per-file edit logs,
   anything already in CHANGELOG/tasks, long rationales.
 

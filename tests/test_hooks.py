@@ -422,6 +422,83 @@ def run_lint(repo):
     return proc.stdout, proc.returncode
 
 
+TIDY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts",
+                    "handoff_tidy.py")
+
+
+def budget_checks():
+    """STATUS budget (lines + characters + line length), tidy, and state lint."""
+    sys.path.insert(0, HOOKS)
+    import _common
+    sys.path.insert(0, os.path.dirname(LINT))
+    import handoff_lint
+    check("budget: hook and lint limits match",
+          (_common.STATUS_MAX_LINES, _common.STATUS_MAX_CHARS, _common.STATUS_MAX_LINE_CHARS)
+          == (handoff_lint.STATUS_MAX_LINES, handoff_lint.STATUS_MAX_CHARS,
+              handoff_lint.STATUS_MAX_LINE_CHARS))
+
+    # Within budget: injected in full, no warning.
+    repo = make_repo()
+    ctx = context_of(run_hook("sessionstart.py", {"cwd": repo, "session_id": sid()})[0]) or ""
+    check("budget: small STATUS injected in full without warning",
+          "status body" in ctx and "OVER BUDGET" not in ctx)
+
+    # Few lines but huge ones: capped, cut marker, loud note, tail left out.
+    big = "# Status\n- " + "a" * 5000 + "\n- " + "b" * 5000 + "\nTAIL-MARKER\n"
+    write(repo, os.path.join(".handoff", "STATUS.md"), big)
+    git(repo, "commit", "-qam", "bloat")
+    ctx = context_of(run_hook("sessionstart.py", {"cwd": repo, "session_id": sid()})[0]) or ""
+    check("budget: over-budget STATUS capped with a loud note",
+          "OVER BUDGET" in ctx and "…[cut]" in ctx and "a" * 400 not in ctx
+          and "--archive-status" in ctx and "rules body" in ctx)
+
+    # Stop nags on characters (3 lines only) and says edit in place.
+    s = sid()
+    run_hook("sessionstart.py", {"cwd": repo, "session_id": s})
+    write(repo, "app.py", "x = 1\n")
+    ctx = context_of(run_hook("stop.py", {"cwd": repo, "session_id": s,
+                                         "stop_hook_active": False})[0]) or ""
+    check("budget: stop flags STATUS over the character budget",
+          "STATUS.md is over budget" in ctx and "--archive-status" in ctx)
+    check("budget: stop says edit in place, not append", "in place" in ctx)
+
+    # Lint state checks: recent long CHANGELOG entry, overfull now/, old handoff.
+    h = os.path.join(repo, ".handoff")
+    write(h, "CHANGELOG.md", "# Changelog\n- `2026-12-01` — " + "x" * 500 + "\n"
+          + "- `2026-11-01` — short\n")
+    os.makedirs(os.path.join(h, "tasks", "now"), exist_ok=True)
+    for i in range(11):
+        write(h, "tasks/now/t{}.md".format(i),
+              "---\ntitle: t\nstatus: now\npriority: low\n---\n")
+    os.makedirs(os.path.join(h, "handoffs"), exist_ok=True)
+    write(h, "handoffs/2020-01-01-old.md", "old\n")
+    out, code = run_lint(repo)
+    check("lint: STATUS character budget", "3,000 characters" in out)
+    check("lint: long recent CHANGELOG entry", "CHANGELOG.md: 1 of the newest 2" in out)
+    check("lint: overfull tasks/now", "tasks/now/ holds 11 tasks" in out)
+    check("lint: old handoff note", "2020-01-01-old.md" in out)
+
+    # Tidy: report exit 1, archive copies verbatim and never overwrites.
+    proc = subprocess.run([sys.executable, TIDY, repo, "--archive-status"],
+                          capture_output=True, text=True, timeout=60, env=hook_env())
+    folder = os.path.join(h, "handoffs")
+    archives = sorted(n for n in os.listdir(folder) if "status-archive" in n)
+    with open(os.path.join(folder, archives[0])) as fh:
+        same = fh.read() == big
+    check("tidy: archive copies STATUS verbatim", proc.returncode == 1 and same
+          and len(archives) == 1)
+    subprocess.run([sys.executable, TIDY, repo, "--archive-status"],
+                   capture_output=True, text=True, timeout=60, env=hook_env())
+    archives = sorted(n for n in os.listdir(folder) if "status-archive" in n)
+    with open(os.path.join(h, "STATUS.md")) as fh:
+        untouched = fh.read() == big
+    check("tidy: second archive gets a new name, STATUS untouched",
+          len(archives) == 2 and untouched)
+    out = subprocess.run([sys.executable, TIDY, make_repo()], capture_output=True,
+                         text=True, timeout=60, env=hook_env())
+    check("tidy: clean repo exits 0", out.returncode == 0)
+
+
 def lint_checks():
     # Clean scaffold -> exit 0.
     repo = make_repo()
@@ -853,6 +930,7 @@ def main():
     stop_message_checks()
     handoffs_checks()
     lint_checks()
+    budget_checks()
     large_session_checks()
     inventory_checks()
     commit_reminder_checks()

@@ -25,26 +25,34 @@ These ship with handoff and apply regardless of stack.
 8. Update `STATUS.md` and `CHANGELOG.md` whenever code or configuration changed —
    BEFORE committing, so state rides in the same commit as the code it describes.
    Never add a trailing docs-only commit; amend if not yet pushed.
-9. Use `tasks/` for durable follow-ups, not chat history. Task files live in
+   STATUS is a snapshot: edit its slots in place, never append history, and keep
+   it within 25 lines and 3,000 characters. A CHANGELOG entry is one line that
+   links the spec or PR.
+9. `STATUS.md`, `CHANGELOG.md`, `tasks/` and `handoffs/` are shared state that every
+   agent maintains. Keeping them within budget by MOVING content (old STATUS text to
+   a handoff note via `handoff_tidy.py --archive-status`, history to CHANGELOG,
+   follow-ups to tasks/) is required upkeep, not deleting user work (rule 2).
+   Deleting state content without moving it stays forbidden.
+10. Use `tasks/` for durable follow-ups, not chat history. Task files live in
    `tasks/inbox/`, `tasks/now/`, or `tasks/done/` — never in the `tasks/` root.
 
 ### Safety
-10. Never hardcode secrets, credentials, or environment-specific values.
+11. Never hardcode secrets, credentials, or environment-specific values.
 
 ### Verification
-11. Verify behavior with the project's verify commands (see `context/TECH_STACK.md`)
+12. Verify behavior with the project's verify commands (see `context/TECH_STACK.md`)
     before reporting completion.
 
 ### Communication
-12. Write so the user can understand the answer on the first reading. Lead with
+13. Write so the user can understand the answer on the first reading. Lead with
     the result or recommendation, explain why it matters, and give the next step
     when one is needed.
-13. Use complete, connected sentences with one main idea each. Explain how facts
+14. Use complete, connected sentences with one main idea each. Explain how facts
     relate instead of stacking labels or sentence fragments.
-14. Name the actual thing you mean. Prefer familiar words and active verbs;
+15. Name the actual thing you mean. Prefer familiar words and active verbs;
     avoid vague labels, invented compound terms, and bureaucratic wording.
     Explain an unfamiliar technical term briefly when it is needed.
-15. Keep technical details and evidence when they help the user understand or
+16. Keep technical details and evidence when they help the user understand or
     assess the result. Respect the user's requested depth and format. Use short
     steps when helpful. Keep enough explanation for the answer to make sense.
     Before sending, reread for meaning and flow; rewrite sentences the user

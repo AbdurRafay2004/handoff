@@ -9,7 +9,10 @@ Reports drift the hooks can't see:
   - backticked paths in MAP.md that exist nowhere in the repo (shorthand like
     `money.ts` under a `src/lib/` bullet matches any path ending in it)
   - leftover <UPPER_CASE> template placeholders
-  - STATUS.md over its 25-line target
+  - STATUS.md over its budget (25 lines, 3,000 characters, 300 per line)
+  - the newest CHANGELOG.md entries longer than one short line (history, not specs)
+  - tasks/now/ holding more than NOW_MAX tasks (it is the small active set)
+  - overflow notes in handoffs/ older than HANDOFF_STALE_DAYS (absorb and delete)
   - folder CONTEXT.md files that fell behind their folder: files added or
     removed there, or STALE_COMMITS+ commits there, since the note was last
     committed (subfolders with their own CONTEXT.md are theirs, not the parent's)
@@ -18,6 +21,7 @@ Reports drift the hooks can't see:
 Never writes anything. Exit codes: 0 clean, 1 findings, 2 nothing to lint.
 Stdlib only.
 """
+import datetime
 import os
 import re
 import subprocess
@@ -26,7 +30,15 @@ import sys
 AGENT_DIR = ".handoff"
 TASK_FOLDERS = ("inbox", "now", "done")
 TASKS_ROOT_ALLOWED = ("WORKFLOW.md", "TEMPLATE.md", ".gitkeep")
-STATUS_TARGET = 25
+# STATUS budget: keep in step with hooks/_common.py (a test checks they match).
+STATUS_MAX_LINES = 25
+STATUS_MAX_CHARS = 3000
+STATUS_MAX_LINE_CHARS = 300
+CHANGELOG_ENTRY_MAX = 400   # one line that links the spec, not the spec itself
+CHANGELOG_RECENT = 20       # only the newest entries are checked; old history stays as it is
+NOW_MAX = 10
+HANDOFF_STALE_DAYS = 14
+DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 STALE_COMMITS = 10
 PLACEHOLDER = re.compile(r"<[A-Z][A-Z0-9_]{2,}>")
 BACKTICK = re.compile(r"`([^`\n]+)`")
@@ -167,11 +179,63 @@ def check_status(base):
     text = read(os.path.join(base, "STATUS.md"))
     if not text:
         return []
-    n = len(text.rstrip("\n").split("\n"))
-    if n > STATUS_TARGET:
-        return ["STATUS.md is {} lines (target <= {}); prune into CHANGELOG.md / "
-                "tasks/".format(n, STATUS_TARGET)]
+    lines = text.rstrip("\n").split("\n")
+    long_lines = sum(1 for ln in lines if len(ln) > STATUS_MAX_LINE_CHARS)
+    if (len(lines) > STATUS_MAX_LINES or len(text) > STATUS_MAX_CHARS or long_lines):
+        return ["STATUS.md is {} lines, {:,} characters, {} line{} over {} characters "
+                "(budget {} lines, {:,} characters); run handoff_tidy.py --archive-status, "
+                "then rewrite it in place and move detail to CHANGELOG.md / tasks/ / "
+                "handoffs/".format(len(lines), len(text), long_lines,
+                                   "" if long_lines == 1 else "s", STATUS_MAX_LINE_CHARS,
+                                   STATUS_MAX_LINES, STATUS_MAX_CHARS)]
     return []
+
+
+def check_changelog(base):
+    text = read(os.path.join(base, "CHANGELOG.md")) or ""
+    entries = [ln for ln in text.split("\n") if ln.startswith("- `")][:CHANGELOG_RECENT]
+    long_entries = [ln for ln in entries if len(ln) > CHANGELOG_ENTRY_MAX]
+    if not long_entries:
+        return []
+    return ["CHANGELOG.md: {} of the newest {} entries are over {} characters (longest "
+            "{:,}); keep entries to one line that links the spec or PR".format(
+                len(long_entries), len(entries), CHANGELOG_ENTRY_MAX,
+                max(len(e) for e in long_entries))]
+
+
+def check_now(base):
+    d = os.path.join(base, "tasks", "now")
+    if not os.path.isdir(d):
+        return []
+    names = [n for n in os.listdir(d) if n.endswith(".md")]
+    if len(names) > NOW_MAX:
+        return ["tasks/now/ holds {} tasks (keep it to {} or fewer): move finished ones "
+                "to done/ and parked ones to inbox/".format(len(names), NOW_MAX)]
+    return []
+
+
+def check_handoffs(base):
+    d = os.path.join(base, "handoffs")
+    if not os.path.isdir(d):
+        return []
+    today = datetime.date.today()
+    old = []
+    for name in sorted(os.listdir(d)):
+        m = DATE_PREFIX.match(name)
+        if not (m and name.endswith(".md")):
+            continue
+        try:
+            days = (today - datetime.date.fromisoformat(m.group(1))).days
+        except ValueError:
+            continue
+        if days > HANDOFF_STALE_DAYS:
+            old.append(name)
+    if not old:
+        return []
+    return ["{} handoff note{} older than {} days (absorb what lasts into STATUS / tasks / "
+            "CHANGELOG, then delete): {}".format(len(old), "" if len(old) == 1 else "s",
+                                                 HANDOFF_STALE_DAYS, ", ".join(old[:5])
+                                                 + (" …" if len(old) > 5 else ""))]
 
 
 def context_files(root):
@@ -243,6 +307,9 @@ def main(argv):
         ("MAP.md paths", check_map(root, base, paths)),
         ("Placeholders", check_placeholders(base)),
         ("STATUS.md size", check_status(base)),
+        ("CHANGELOG.md entries", check_changelog(base)),
+        ("tasks/now/", check_now(base)),
+        ("Handoff notes", check_handoffs(base)),
         ("Folder CONTEXT.md", check_context(root, paths)),
     ]
     total = sum(len(items) for _, items in sections)

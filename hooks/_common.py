@@ -12,6 +12,14 @@ import tempfile
 
 AGENT_DIR = ".handoff"
 
+# STATUS.md budget. STATUS is injected into every session, so its size is a
+# per-session token tax. Lines alone are not a budget (one 5,000-character line
+# is still one line), so characters and bullet length are capped too.
+# Keep in step with scripts/handoff_lint.py (a test checks they match).
+STATUS_MAX_LINES = 25
+STATUS_MAX_CHARS = 3000
+STATUS_MAX_LINE_CHARS = 300
+
 
 def read_stdin_json():
     """Parse the hook payload from stdin; return {} on any problem."""
@@ -58,6 +66,38 @@ def agent_base(root):
 
 def has_handoff(root):
     return os.path.isdir(agent_base(root))
+
+
+def status_size(text):
+    """(lines, chars, long_lines) for a STATUS.md body; long = over the line cap."""
+    lines = text.rstrip("\n").split("\n") if text else []
+    long_lines = sum(1 for ln in lines if len(ln) > STATUS_MAX_LINE_CHARS)
+    return len(lines), len(text or ""), long_lines
+
+
+def status_over_budget(text):
+    """True when STATUS.md breaks any part of its budget."""
+    n, chars, long_lines = status_size(text)
+    return n > STATUS_MAX_LINES or chars > STATUS_MAX_CHARS or long_lines > 0
+
+
+def status_excerpt(text):
+    """Start of an over-budget STATUS.md, capped at STATUS_MAX_CHARS.
+
+    Whole lines in order; a line over the per-line cap is cut with an ellipsis,
+    so headings and the start of every early slot survive. Returns
+    (excerpt, omitted_chars).
+    """
+    out, used = [], 0
+    for ln in text.rstrip("\n").split("\n"):
+        if len(ln) > STATUS_MAX_LINE_CHARS:
+            ln = ln[:STATUS_MAX_LINE_CHARS].rstrip() + " …[cut]"
+        if used + len(ln) + 1 > STATUS_MAX_CHARS:
+            break
+        out.append(ln)
+        used += len(ln) + 1
+    excerpt = "\n".join(out)
+    return excerpt, max(0, len(text) - used)
 
 
 def read_file(path):

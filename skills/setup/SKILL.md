@@ -38,7 +38,7 @@ Read what actually exists, quietly:
 - `git log --oneline -20` and current branch for recent direction.
 - Any existing README for product intent.
 Derive: project name, type, primary stack, common commands (build/dev/test/lint),
-deploy target, and the **verify commands** for RULES rule 10.
+deploy target, and the **verify commands** for RULES rule 12.
 
 ## 3. Draft, then CONFIRM before saving
 Present concise drafts for the user to correct:
@@ -79,7 +79,10 @@ two first. Hard rules (always apply):
 - Never `git add -A` / `git add .` for a scoped commit — stage only what you changed.
 - Verify with the commands in `.handoff/context/TECH_STACK.md` before claiming done.
 - Update `.handoff/STATUS.md` + `CHANGELOG.md` whenever code or config changes —
-  before committing, in the same commit as the change.
+  before committing, in the same commit as the change. STATUS is a snapshot: edit
+  its slots in place within 25 lines / 3,000 characters; a CHANGELOG entry is one
+  line linking the spec. Pruning state by moving it (`handoff_tidy.py`) is upkeep,
+  not deleting user work.
 ```
 
 ## 6. Finish
@@ -111,8 +114,13 @@ python3 <plugin-root>/scripts/handoff_lint.py <project-root>
 Exit 0 means clean, 1 means findings, and 2 means there is no `.handoff/`. It
 checks task folder vs frontmatter status, paths in MAP.md and folder
 CONTEXT.md files that exist nowhere in the repo, leftover `<UPPER_CASE>`
-placeholders, STATUS.md over 25 lines, and CONTEXT.md files whose folder had
+placeholders, STATUS.md over budget (25 lines, 3,000 characters, 300 per
+line), long recent CHANGELOG entries, more than 10 tasks in `now/`, handoff
+notes older than 14 days, and CONTEXT.md files whose folder had
 files added or removed (or 10+ commits) since the note was last committed.
+`scripts/handoff_tidy.py` runs the state checks alone and, with
+`--archive-status`, copies STATUS.md verbatim to `handoffs/` before you rewrite
+it within budget.
 It never writes. Path checks match shorthand by suffix but still flag
 slash-separated lists such as `a/b/c` alternatives, so verify each path finding
 before acting. Present the real findings with a proposed fix for each, and edit

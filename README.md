@@ -128,7 +128,10 @@ only when the agent edits there.
 To check the memory for drift, say "check handoff". The setup skill runs a
 read-only lint that reports task files whose folder and status disagree, MAP.md
 and CONTEXT.md paths that no longer exist, leftover template placeholders, an
-oversized STATUS.md, and CONTEXT.md notes that fell behind their folder.
+oversized STATUS.md, long recent CHANGELOG entries, an overfull `tasks/now/`, old
+handoff notes, and CONTEXT.md notes that fell behind their folder.
+`scripts/handoff_tidy.py --archive-status` copies STATUS.md verbatim to
+`handoffs/` before the agent rewrites it within budget, so pruning never loses text.
 
 The whole idea in one sentence: **the files that are always relevant are
 pushed every session; everything else costs nothing until it's actually
@@ -188,7 +191,11 @@ A few small mechanisms that don't show up until they save you:
   asks whether this was treated with the care it deserves. The pattern list
   is per-repo configurable via `.handoff/SENTINELS`.
 - **Status bloat is policed.** `STATUS.md` loads every session, so it's a tax
-  if it grows. Past 40 lines the agent gets told to prune it (target: 25).
+  if it grows. Its budget is 25 lines **and** 3,000 characters, 300 per line
+  (line counts alone let one 5,000-character line pass). Over budget, SessionStart
+  loads only its start plus a loud "prune it" note, and the Stop hook nags with
+  the exact tidy command, again whenever it grows. RULES make pruning by moving
+  content required upkeep rather than "deleting user work".
 - **Clones without the plugin still work.** Setup writes a small fallback
   block into your host's `CLAUDE.md` or `AGENTS.md`, so a teammate who hasn't installed handoff
   still gets the core rules and knows where the notes live.

@@ -2,7 +2,7 @@
 
 Stable technical context. Read on demand when commands, env vars, setup,
 deployment, or verification matter. **The verify commands here are the source of
-truth for Rule 10 (verify before reporting completion).**
+truth for Rule 12 (verify before reporting completion).**
 
 ## Stack
 - `<language / framework / runtime / key libraries>`
@@ -24,6 +24,6 @@ truth for Rule 10 (verify before reporting completion).**
 ## Deployment
 - `<how and where it deploys>`
 
-## Verification (Rule 10)
+## Verification (Rule 12)
 Run these before claiming work is complete; record expected results:
 - `<command>` — expected: `<result>`

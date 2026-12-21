@@ -39,12 +39,15 @@ from _common import (  # noqa: E402
     save_baseline, last_nudge_signature, set_nudge_signature, signature,
     git_amendable_head,
     read_file, session_marker_dir, marker_seen, marker_set, _short,
+    status_size, status_over_budget,
+    STATUS_MAX_LINES, STATUS_MAX_CHARS, STATUS_MAX_LINE_CHARS,
 )
 
 TASKS_ROOT_ALLOWED = ("WORKFLOW.md", "TEMPLATE.md")
 STRUCTURAL_LETTERS = "?ADRCT"  # untracked/added/deleted/renamed/copied/typechange
-STATUS_LINE_BUDGET = 40        # nudge threshold; the documented target is <=25
 LARGE_SESSION_STEP = 200000   # nudge once per 200k tokens of context crossed
+TIDY_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "scripts", "handoff_tidy.py")
 TRANSCRIPT_TAIL_BYTES = 4 * 1024 * 1024  # usage records sit near the end
 DEFAULT_SENTINELS = ("migration", "auth", ".env", "stripe", "billing",
                      "payment", "schema", "secret")
@@ -266,9 +269,11 @@ def freshness_message(root, session_id):
     stale = set()
     if new_work:
         if status_md not in updated:
-            notes.append("STATUS.md was not updated")
+            notes.append("STATUS.md was not updated (edit the matching slot in place; "
+                         "don't append a new paragraph)")
             if changelog_md not in updated:
-                notes.append("CHANGELOG.md was not updated (add an entry if the change is meaningful)")
+                notes.append("CHANGELOG.md was not updated (add one line if the change is "
+                         "meaningful; link the spec or PR for detail)")
 
         # MAP.md: only relevant when the session's new work added/removed/renamed
         # files (structural change), not on ordinary edits.
@@ -279,13 +284,20 @@ def freshness_message(root, session_id):
                          "not updated (update it only if important files changed)")
 
         # STATUS bloat: it is injected every session, so size drift is a
-        # per-session token tax (documented target is <=25 lines).
+        # per-session token tax. Budget is lines AND characters AND line length;
+        # the sizes enter the note text, so a STATUS that keeps growing re-nags
+        # (new signature) instead of being silenced by the cooldown.
         status_body = read_file(os.path.join(root, status_md))
-        if status_body:
-            n_lines = status_body.count("\n") + 1
-            if n_lines > STATUS_LINE_BUDGET:
-                notes.append("STATUS.md is {} lines (target <=25) — prune it; history "
-                             "belongs in CHANGELOG.md, follow-ups in tasks/".format(n_lines))
+        if status_body and status_over_budget(status_body):
+            n_lines, n_chars, n_long = status_size(status_body)
+            notes.append("STATUS.md is over budget ({} lines, {:,} characters, {} line{} over "
+                         "{} characters; budget {} lines, {:,} characters). Pruning is required "
+                         "upkeep, not deleting user work: run `python3 \"{}\" --archive-status`, "
+                         "then rewrite the slots in place within budget; history goes to "
+                         "CHANGELOG.md, follow-ups to tasks/, session detail to a handoff "
+                         "note".format(n_lines, n_chars, n_long, "" if n_long == 1 else "s",
+                                       STATUS_MAX_LINE_CHARS, STATUS_MAX_LINES,
+                                       STATUS_MAX_CHARS, TIDY_SCRIPT))
 
         # Sentinel paths: money/auth/data/migrations are T3 by definition. This
         # is advisory — it forces the tier question into the transcript.
@@ -369,7 +381,7 @@ def freshness_message(root, session_id):
     msg.append("Update durable state before wrapping up (see .handoff/BOOT.md). "
                "STATUS.md must let a fresh session continue: what is in progress, the "
                "exact next step, anything uncommitted or unverified, and decisions made "
-               "only in chat — within its ~25-line target; detail that won't fit goes in .handoff/handoffs/YYYY-MM-DD-topic.md. " + commit_advice + " "
+               "only in chat — edited in place within 25 lines and 3,000 characters; detail that won't fit goes in .handoff/handoffs/YYYY-MM-DD-topic.md. " + commit_advice + " "
                "If no update is warranted, ignore this — it won't repeat for the same changes.")
     return "\n".join(msg)
 

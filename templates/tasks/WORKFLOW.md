@@ -29,6 +29,8 @@ One markdown file per task with YAML frontmatter. See `TEMPLATE.md`.
 1. Check for an existing related task before creating a new one.
 2. Folder and frontmatter `status` must match.
 3. New ideas default to `inbox/`.
-4. Keep `now/` small.
+4. Keep `now/` small: 10 tasks or fewer, only what is being worked on next.
+   Close a task (move it to `done/`, or back to `inbox/` if parked) in the same
+   commit as the work that finished or parked it.
 5. Move completed or intentionally closed work to `done/`.
 6. Do not use tasks for detailed implementation history; use `CHANGELOG.md`.

@@ -16,7 +16,7 @@ building development judgment — one thing they can carry forward.
 
 | Situation | What Learn means |
 |---|---|
-| **T1 / T2** | One `CHANGELOG.md` line + a `STATUS.md` update. Done. Do **not** run a retro; that would be ceremony the tier doesn't warrant. Only add a LEARNINGS.md entry if something genuinely surprising surfaced. |
+| **T1 / T2** | One `CHANGELOG.md` line (link the spec/PR) + the `STATUS.md` slot edited in place (within budget) + the task moved to `done/`. Done. Do **not** run a retro; that would be ceremony the tier doesn't warrant. Only add a LEARNINGS.md entry if something genuinely surprising surfaced. |
 | **T3 completed** | Full retro (below), even when it went well — lessons from success calibrate what to repeat. |
 | **Incident / rollback / user asks for a retro** | Full retro, regardless of tier. |
 

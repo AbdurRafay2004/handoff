@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """SessionStart hook.
 
-If the project has .handoff/  -> inject STATUS (full) + RULES (full) + a
+If the project has .handoff/  -> inject STATUS + RULES (full) + a
 one-line pointer to the on-demand docs (BOOT/MAP/context/tasks), plus a
 one-line list of open overflow handoffs in .handoff/handoffs/ when any exist.
+STATUS is injected in full only within its budget (_common.STATUS_MAX_*); an
+over-budget STATUS is capped to its start plus a loud "prune it" note, so a
+bloated file can't tax every session.
 
 If it does NOT -> inject a one-time, self-suppressing nudge to run setup, then
 write a per-repo marker so it never nags that repo again. Silent thereafter.
@@ -18,7 +21,30 @@ from _common import (  # noqa: E402
     read_stdin_json, project_root, agent_base, has_handoff, read_file,
     data_dir, marker_seen, marker_set, emit, _short,
     git_status_codes, git_head, save_baseline, load_baseline, plugin_version,
+    status_size, status_over_budget, status_excerpt,
+    STATUS_MAX_LINES, STATUS_MAX_CHARS, STATUS_MAX_LINE_CHARS,
 )
+
+TIDY_SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "scripts", "handoff_tidy.py")
+
+
+def status_block(body):
+    """STATUS.md as injected: full within budget, else capped + prune note."""
+    if not status_over_budget(body):
+        return body
+    n, chars, long_lines = status_size(body)
+    excerpt, omitted = status_excerpt(body)
+    return (excerpt + "\n\n!!! handoff: STATUS.md is OVER BUDGET ({} lines, {:,} characters, "
+            "{} line{} over {} characters; budget {} lines, {:,} characters). Only its start is "
+            "shown above ({:,} characters left out); the full file is .handoff/STATUS.md. "
+            "Pruning it is required upkeep, not deleting user work: run "
+            "`python3 \"{}\" --archive-status` (copies it verbatim to .handoff/handoffs/), then "
+            "rewrite STATUS.md in place within budget and move detail to CHANGELOG.md, "
+            "tasks/ or a handoff note. Do this before other work unless the user says "
+            "otherwise.".format(n, chars, long_lines, "" if long_lines == 1 else "s",
+                                 STATUS_MAX_LINE_CHARS, STATUS_MAX_LINES, STATUS_MAX_CHARS,
+                                 omitted, TIDY_SCRIPT))
 
 POINTER = (
     "\n\n----- handoff pointer -----\n"
@@ -27,7 +53,9 @@ POINTER = (
     "  .handoff/MAP.md, .handoff/context/PRODUCT.md, .handoff/context/TECH_STACK.md,\n"
     "  .handoff/tasks/ (durable backlog), .handoff/CHANGELOG.md, and any <dir>/CONTEXT.md.\n"
     "Update STATUS.md + CHANGELOG.md whenever code or configuration changes — "
-    "BEFORE committing, so state rides in the same commit as the change.\n"
+    "BEFORE committing, so state rides in the same commit as the change. STATUS is a "
+    "snapshot: edit its slots in place (never append history), within 25 lines and "
+    "3,000 characters; CHANGELOG entries are one line that links the spec or PR.\n"
     "Before any development task, state its risk tier in one line: "
     "T1 trivial (small isolated edit: edit, check, done), "
     "T2 standard (typical feature or refactor), "
@@ -104,6 +132,8 @@ def main():
         parts = []
         for name in ("STATUS.md", "RULES.md"):
             body = read_file(os.path.join(base, name))
+            if body and name == "STATUS.md":
+                body = status_block(body)
             if body:
                 parts.append("===== .handoff/{} =====\n{}".format(name, body))
         if not parts:

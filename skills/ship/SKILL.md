@@ -69,7 +69,8 @@ then. Stale output is not acceptable; trivial changes break production too.
 - Merge conflicts (`gh pr view --json mergeable`) → blocker until resolved.
 - Stale durable state → **warning, not blocker**: if the diff adds features but
   `.handoff/STATUS.md` / `CHANGELOG.md` weren't touched, flag it and offer to
-  update before merging.
+  update before merging. Also close the shipped work's task (`now/` → `done/`)
+  and keep STATUS within budget (edit slots in place; `handoff_tidy.py` reports).
 - PR body accuracy: compare the body against `git log <base>..HEAD --oneline`.
   A PR body describing last week's version of the change is a warning — fix it,
   the PM reads the PR body, not the diff.
