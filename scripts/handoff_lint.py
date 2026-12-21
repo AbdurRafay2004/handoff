@@ -48,6 +48,15 @@ PLACEHOLDER = re.compile(r"<[A-Z][A-Z0-9_]{2,}>")
 BACKTICK = re.compile(r"`([^`\n]+)`")
 STATUS_LINE = re.compile(r"^status:\s*['\"]?(\w+)", re.MULTILINE)
 EXTENSION = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,5}$")
+# A bare name (no folder) counts as a file only with a real file extension, so
+# `order.paid`, `stores.name` or `api.orders.list` (code identifiers) are not paths.
+FILE_EXTENSIONS = frozenset("""
+    py pyi ipynb js jsx mjs cjs ts tsx mts cts vue svelte astro rb go rs java kt kts
+    swift m mm c h cc cpp hpp cs fs php pl lua dart scala ex exs erl clj sh bash zsh
+    fish ps1 bat sql prisma graphql gql proto md mdx markdown rst txt adoc json jsonc
+    json5 yaml yml toml ini cfg conf env lock xml html htm css scss sass less csv tsv
+    svg png jpg jpeg gif webp ico pdf wasm tf hcl nix gradle mk cmake dockerfile
+""".split())
 PATHLIKE = re.compile(r"[\w.\-/]+")
 BARE_DOTNAME = re.compile(r"\.[\w-]+")  # `.py`, `.env`: extensions or untracked dotfiles
 
@@ -94,7 +103,8 @@ def path_tokens(text):
         tok = re.sub(r":\d+(-\d+)?$", "", tok)  # strip :line suffixes
         if not PATHLIKE.fullmatch(tok) or BARE_DOTNAME.fullmatch(tok):
             continue
-        if "/" in tok or EXTENSION.search(tok):
+        ext = EXTENSION.search(tok)
+        if "/" in tok or (ext and ext.group(0)[1:].lower() in FILE_EXTENSIONS):
             found.append(tok)
     return found
 

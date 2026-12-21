@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.3 — 2026-12-21
+
+- Lint: a backticked name without a folder counts as a file only when it ends in a
+  real file extension (`app.py`, `CONTEXT.md`), so code identifiers like
+  `order.paid`, `stores.name` or `api.orders.list` are no longer reported as missing
+  paths in MAP.md and CONTEXT.md. Paths with a folder are checked as before.
+- 1 new regression.
+
 ## 2.8.2 — 2026-12-21
 
 - STATUS pointers: lint and tidy flag backticked paths and markdown links in

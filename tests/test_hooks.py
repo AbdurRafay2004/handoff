@@ -652,7 +652,8 @@ def lint_checks():
           "- `sub/` — shorthand under src, and `.py` files\n")
     write(h, "BOOT.md", "**Project:** `<PROJECT_NAME>`\n")
     write(h, "STATUS.md", "".join("line {}\n".format(i) for i in range(30)))
-    write(repo, "src/CONTEXT.md", "Entry is `app.py`; helpers in `helper.py`.\n")
+    write(repo, "src/CONTEXT.md", "Entry is `app.py`; helpers in `helper.py`.\n"
+          "Events `order.paid`, field `stores.name`, call `api.orders.list`.\n")
     write(repo, "src/sub/CONTEXT.md", "sub notes\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "setup")
@@ -676,6 +677,8 @@ def lint_checks():
           and "`sub/`" not in out and "`.py`" not in out)
     check("lint: leftover placeholder", "<PROJECT_NAME>" in out)
     check("lint: STATUS over target", "STATUS.md is 30 lines" in out)
+    check("lint: code identifiers with dots are not paths",
+          "order.paid" not in out and "stores.name" not in out and "api.orders.list" not in out)
     check("lint: CONTEXT.md behind its folder", "src/CONTEXT.md" in out and "added or removed" in out)
     check("lint: nested CONTEXT.md owns its subfolder", "src/sub/CONTEXT.md" in out
           and out.count("src/CONTEXT.md:") <= 2)
