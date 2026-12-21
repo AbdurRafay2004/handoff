@@ -74,6 +74,11 @@ The Stop hook reminds you by default; it never stages or commits for you.
   actively working on / what is blocking / what is the next step. Otherwise it
   goes to `CHANGELOG.md` (something that happened), `tasks/` (future work), or
   memory (a durable fact about the user).
+- Point, don't copy: name the task, plan or doc behind each active item and its
+  next step (`tasks/now/…`, `docs/plans/…`) so the next session follows the link
+  for detail. Handoff notes need no pointer (SessionStart lists them). When you
+  move or close a linked file, update the pointer in the same commit; lint and
+  the Stop hook flag dead pointers and "Next" lines without one.
 - A fresh session must be able to continue from it: what is in progress, the
   exact next step, anything uncommitted or unverified, decisions made only in chat.
 - Budget: 25 lines, 3,000 characters, 300 per line. It is a snapshot: overwrite

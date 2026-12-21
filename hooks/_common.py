@@ -7,6 +7,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -194,6 +195,27 @@ def status_guard(session_id, root):
         return rel, len(dropped), chars
     except Exception:
         return None
+
+
+_STATUS_PATH_TOKEN = re.compile(r"`([\w.\-/]+/[\w.\-/]*)(?::\d+(?:-\d+)?)?`")
+
+
+def status_dead_links(root):
+    """Backticked folder paths in STATUS.md that exist neither from the repo root
+    nor from .handoff/ (exact match only; bare names are the lint's job).
+    Fail-safe: any error -> []."""
+    try:
+        text = read_file(os.path.join(root, AGENT_DIR, "STATUS.md")) or ""
+        dead = []
+        for tok in _STATUS_PATH_TOKEN.findall(text):
+            if tok.startswith(("-", "~", "/", "http")) or tok in dead:
+                continue
+            t = tok.rstrip("/")
+            if not any(os.path.exists(os.path.join(root, b, t)) for b in ("", AGENT_DIR)):
+                dead.append(tok)
+        return dead
+    except Exception:
+        return []
 
 
 def read_file(path):

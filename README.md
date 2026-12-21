@@ -128,7 +128,8 @@ only when the agent edits there.
 To check the memory for drift, say "check handoff". The setup skill runs a
 read-only lint that reports task files whose folder and status disagree, MAP.md
 and CONTEXT.md paths that no longer exist, leftover template placeholders, an
-oversized STATUS.md, long recent CHANGELOG entries, an overfull `tasks/now/`, old
+oversized STATUS.md, STATUS pointers to files that no longer exist and "Next"
+lines that name no task or plan, long recent CHANGELOG entries, an overfull `tasks/now/`, old
 handoff notes, and CONTEXT.md notes that fell behind their folder.
 `scripts/handoff_tidy.py --archive-status` copies STATUS.md verbatim to
 `handoffs/` before the agent rewrites it within budget, so pruning never loses text.

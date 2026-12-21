@@ -11,7 +11,7 @@ characters, 300 per line). Pruning it is required upkeep, not deleting user
 work: --archive-status keeps every word in a dated handoff note first, then the
 agent rewrites STATUS.md in place (the summary needs judgement, so this script
 never rewrites it). The report reuses handoff_lint's state checks: STATUS size,
-recent CHANGELOG entry length, tasks/now/ size, old handoff notes, misfiled tasks.
+recent CHANGELOG entry length, STATUS dead or missing pointers, tasks/now/ size, old handoff notes, misfiled tasks.
 
 Exit codes: 0 within budget, 1 findings, 2 nothing to tidy. Stdlib only.
 """
@@ -51,6 +51,7 @@ def main(argv):
         return 2
     sections = [
         ("STATUS.md size", lint.check_status(base)),
+        ("STATUS.md links", lint.check_status_links(root, base, lint.RepoPaths(root))),
         ("CHANGELOG.md entries", lint.check_changelog(base)),
         ("tasks/now/", lint.check_now(base)),
         ("Handoff notes", lint.check_handoffs(base)),

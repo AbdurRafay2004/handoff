@@ -10,6 +10,8 @@ Reports drift the hooks can't see:
     `money.ts` under a `src/lib/` bullet matches any path ending in it)
   - leftover <UPPER_CASE> template placeholders
   - STATUS.md over its budget (25 lines, 3,000 characters, 300 per line)
+  - STATUS.md links: backticked paths that don't exist (dead pointers), and
+    "Next:" lines that name no task, plan or doc (missing pointers)
   - the newest CHANGELOG.md entries longer than one short line (history, not specs)
   - tasks/now/ holding more than NOW_MAX tasks (it is the small active set)
   - overflow notes in handoffs/ older than HANDOFF_STALE_DAYS (absorb and delete)
@@ -38,6 +40,8 @@ CHANGELOG_ENTRY_MAX = 400   # one line that links the spec, not the spec itself
 CHANGELOG_RECENT = 20       # only the newest entries are checked; old history stays as it is
 NOW_MAX = 10
 HANDOFF_STALE_DAYS = 14
+NEXT_LINE = re.compile(r"\bnext( step)?:", re.IGNORECASE)
+MD_LINK = re.compile(r"\]\(([^)\s]+)\)")
 DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 STALE_COMMITS = 10
 PLACEHOLDER = re.compile(r"<[A-Z][A-Z0-9_]{2,}>")
@@ -191,6 +195,34 @@ def check_status(base):
     return []
 
 
+def status_link_exists(root, tok, paths):
+    """A STATUS pointer (a path with a folder in it) must resolve exactly, from the
+    repo root or from .handoff/. Bare names are not treated as pointers."""
+    if "/" not in tok.rstrip("/"):
+        return True  # bare names (`x.py`, `example.com`) are not pointers
+    tok = tok.rstrip("/")
+    return any(os.path.exists(os.path.join(root, b, tok)) for b in ("", AGENT_DIR))
+
+
+def check_status_links(root, base, paths):
+    text = read(os.path.join(base, "STATUS.md"))
+    if not text:
+        return []
+    issues = []
+    tokens = path_tokens(text) + [t for t in MD_LINK.findall(text)
+                                  if not t.startswith(("http:", "https:", "#", "mailto:"))]
+    for tok in dict.fromkeys(tokens):
+        if not status_link_exists(root, tok, paths):
+            issues.append("STATUS.md: `{}` does not exist (moved, renamed or closed?); "
+                          "point it at the current file".format(tok))
+    for ln in text.split("\n"):
+        if NEXT_LINE.search(ln) and not path_tokens(ln) and not MD_LINK.search(ln):
+            issues.append("STATUS.md: a \"Next\" line names no task, plan or doc, so the "
+                          "next session can't find the detail: \"{}\"".format(
+                              ln.strip()[:120]))
+    return issues
+
+
 def check_changelog(base):
     text = read(os.path.join(base, "CHANGELOG.md")) or ""
     entries = [ln for ln in text.split("\n") if ln.startswith("- `")][:CHANGELOG_RECENT]
@@ -307,6 +339,7 @@ def main(argv):
         ("MAP.md paths", check_map(root, base, paths)),
         ("Placeholders", check_placeholders(base)),
         ("STATUS.md size", check_status(base)),
+        ("STATUS.md links", check_status_links(root, base, paths)),
         ("CHANGELOG.md entries", check_changelog(base)),
         ("tasks/now/", check_now(base)),
         ("Handoff notes", check_handoffs(base)),

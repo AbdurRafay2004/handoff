@@ -67,7 +67,9 @@ imports shared logic from `hooks/_common.py`:
   code changed) but didn't update durable state: `STATUS.md` / `CHANGELOG.md` /
   `MAP.md` (structural changes only) / a folder's `CONTEXT.md`. Also flags: task files
   stranded in the `tasks/` root (shown once per session per stray-set), `STATUS.md`
-  over budget (lines, characters or line length; sizes are in the note, so growth re-nags), **sentinel paths** (auth/migration/billing/… — configurable via
+  over budget (lines, characters or line length; sizes are in the note, so growth re-nags),
+  STATUS pointers (backticked paths with a folder) that no longer exist — checked whenever
+  the session changed anything, `.handoff/` included, since closing a task breaks them, **sentinel paths** (auth/migration/billing/… — configurable via
   `.handoff/SENTINELS`, forces the T3 question into the transcript), and an open
   `.handoff/GATE` (machine-readable T3 stall). The nudge says STATUS.md must let a
   fresh session continue, and gives one computed line of commit advice: same

@@ -579,6 +579,54 @@ def guard_checks():
           out == "" and code == 0 and "drop item 0" in autosave(repo))
 
 
+def link_checks():
+    """STATUS pointers: dead paths and "Next" lines without a pointer."""
+    repo = make_repo()
+    h = os.path.join(repo, ".handoff")
+    os.makedirs(os.path.join(h, "tasks", "now"))
+    os.makedirs(os.path.join(repo, "docs"))
+    write(h, "tasks/now/2026-01-01-job.md", "---\ntitle: job\nstatus: now\npriority: low\n---\n")
+    write(repo, "docs/spec.md", "spec\n")
+    write(h, "STATUS.md", "# Status\n## Active Work\n"
+          "- Job: `tasks/now/2026-01-01-job.md`, spec `docs/spec.md`. **Next:** build it.\n"
+          "- Domains `example.com`, file `helper.py`.\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "links")
+    out, _ = run_lint(repo)
+    check("links: valid pointers and bare names not flagged", "STATUS.md links" not in out)
+
+    write(h, "STATUS.md", "# Status\n## Active Work\n"
+          "- Job: `tasks/now/gone.md`. See [plan](docs/missing.md).\n"
+          "- **Next:** ship the thing.\n")
+    out, _ = run_lint(repo)
+    check("links: lint flags dead backticked path", "`tasks/now/gone.md` does not exist" in out)
+    check("links: lint flags dead markdown link", "`docs/missing.md` does not exist" in out)
+    check("links: lint flags Next line without a pointer", "names no task, plan or doc" in out)
+
+    # Stop: moving the linked task to done/ breaks STATUS -> flagged, even though
+    # only .handoff/ changed this session.
+    write(h, "STATUS.md", "# Status\n## Active Work\n"
+          "- Job: `tasks/now/2026-01-01-job.md`. **Next:** build it.\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "status ok")
+    s = sid()
+    run_hook("sessionstart.py", {"cwd": repo, "session_id": s})
+    os.makedirs(os.path.join(h, "tasks", "done"))
+    git(repo, "mv", ".handoff/tasks/now/2026-01-01-job.md", ".handoff/tasks/done/2026-01-01-job.md")
+    git(repo, "commit", "-qm", "close task")
+    ctx = context_of(run_hook("stop.py", {"cwd": repo, "session_id": s,
+                                         "stop_hook_active": False})[0]) or ""
+    check("links: stop flags a pointer broken this session",
+          "no longer exist" in ctx and "tasks/now/2026-01-01-job.md" in ctx)
+
+    # Fixing the pointer silences it.
+    write(h, "STATUS.md", "# Status\n## Active Work\n"
+          "- Job done: `tasks/done/2026-01-01-job.md`. **Next:** none.\n")
+    ctx = context_of(run_hook("stop.py", {"cwd": repo, "session_id": s,
+                                         "stop_hook_active": False})[0]) or ""
+    check("links: fixed pointer is not flagged", "no longer exist" not in ctx)
+
+
 def lint_checks():
     # Clean scaffold -> exit 0.
     repo = make_repo()
@@ -1012,6 +1060,7 @@ def main():
     lint_checks()
     budget_checks()
     guard_checks()
+    link_checks()
     large_session_checks()
     inventory_checks()
     commit_reminder_checks()

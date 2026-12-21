@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.8.2 — 2026-12-21
+
+- STATUS pointers: lint and tidy flag backticked paths and markdown links in
+  STATUS.md that no longer exist (a path with a folder must resolve from the repo
+  root or `.handoff/`; bare names like `x.py` or `example.com` are not pointers),
+  and "Next:" lines that name no task, plan or doc.
+- Stop flags dead STATUS pointers whenever the session changed anything,
+  `.handoff/` included, so closing or moving a linked task is caught at once.
+- BOOT: "point, don't copy" — link the task/plan behind each active item.
+- 6 new regressions.
+
 ## 2.8.1 — 2026-12-21
 
 - STATUS guard: STATUS.md is snapshotted at session start and just before every

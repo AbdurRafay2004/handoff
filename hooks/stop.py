@@ -39,7 +39,7 @@ from _common import (  # noqa: E402
     save_baseline, last_nudge_signature, set_nudge_signature, signature,
     git_amendable_head,
     read_file, session_marker_dir, marker_seen, marker_set, _short,
-    status_size, status_over_budget, status_guard,
+    status_size, status_over_budget, status_guard, status_dead_links,
     STATUS_MAX_LINES, STATUS_MAX_CHARS, STATUS_MAX_LINE_CHARS,
 )
 
@@ -261,7 +261,10 @@ def freshness_message(root, session_id):
     # (e.g. an autonomous loop idling at the gate) — check before the
     # no-new-work exit. Everything else requires new work.
     gate = read_file(os.path.join(root, AGENT_DIR, "GATE"))
-    if not new_work and not session_dirty and not gate:
+    # Dead STATUS pointers: checked whenever this session changed anything,
+    # .handoff/ included (moving a task to done/ is how links usually break).
+    dead = status_dead_links(root) if session_changed else []
+    if not new_work and not session_dirty and not gate and not dead:
         return None
 
     # A durable-state file counts as updated if it changed this session
@@ -342,6 +345,13 @@ def freshness_message(root, session_id):
             ctx = nearest_context_rel(p, root)
             if ctx and ctx not in updated:
                 stale.add(ctx)
+
+    if dead:
+        shown = ", ".join("`{}`".format(d) for d in dead[:4]) + (" …" if len(dead) > 4 else "")
+        notes.append("STATUS.md points to path{} that no longer exist{}: {} — update each "
+                     "pointer to the file's current place (moved to done/? renamed?) or "
+                     "remove it".format("s" if len(dead) > 1 else "",
+                                        "" if len(dead) > 1 else "s", shown))
 
     # Open T3 gate: machine-readable stall marker (see the workflow skill).
     # Surfaced even with no new work; repeats for an unchanged situation are

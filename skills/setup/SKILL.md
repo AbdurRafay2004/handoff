@@ -115,7 +115,8 @@ Exit 0 means clean, 1 means findings, and 2 means there is no `.handoff/`. It
 checks task folder vs frontmatter status, paths in MAP.md and folder
 CONTEXT.md files that exist nowhere in the repo, leftover `<UPPER_CASE>`
 placeholders, STATUS.md over budget (25 lines, 3,000 characters, 300 per
-line), long recent CHANGELOG entries, more than 10 tasks in `now/`, handoff
+line), STATUS pointers to paths that no longer exist and "Next" lines that
+name no task, plan or doc, long recent CHANGELOG entries, more than 10 tasks in `now/`, handoff
 notes older than 14 days, and CONTEXT.md files whose folder had
 files added or removed (or 10+ commits) since the note was last committed.
 `scripts/handoff_tidy.py` runs the state checks alone and, with
