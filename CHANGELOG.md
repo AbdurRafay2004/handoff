@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.8.1 — 2026-12-21
+
+- STATUS guard: STATUS.md is snapshotted at session start and just before every
+  edit to it (PreToolUse). At Stop, removed text that did not land in STATUS,
+  CHANGELOG or `handoffs/` is appended verbatim to
+  `handoffs/YYYY-MM-DD-status-autosave.md` once it reaches 500 characters, and the
+  agent is told to check it. Catches careless rewrites and one session overwriting
+  another's lines; small in-place slot edits stay quiet. Runs (silently) even while
+  continuing from a stop hook; converges because saved lines count as moved.
+- 7 new regressions (verbatim save, notice, convergence, small edit quiet, moved
+  lines not re-saved, concurrent overwrite caught by the pre-edit snapshot,
+  silent save under `stop_hook_active`).
+
 ## 2.8.0 — 2026-12-21
 
 - STATUS.md budget is now 25 lines **and** 3,000 characters, 300 per line

@@ -83,6 +83,9 @@ The Stop hook reminds you by default; it never stages or commits for you.
   `python3 <plugin>/scripts/handoff_tidy.py --archive-status` (copies STATUS.md
   verbatim to `handoffs/`), then rewrite it in place and move detail to
   `CHANGELOG.md` / `tasks/` / a handoff note. Never drop content without moving it.
+- Safety net: the Stop hook saves any large removal from STATUS that was not moved
+  (500+ characters) to `handoffs/YYYY-MM-DD-status-autosave.md`. When it reports
+  one, check that nothing valuable was lost, then absorb and delete the file.
 - Does NOT belong there: "fixed a typo", "ran tests", per-file edit logs,
   anything already in CHANGELOG/tasks, long rationales.
 

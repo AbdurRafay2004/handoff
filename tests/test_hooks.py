@@ -499,6 +499,86 @@ def budget_checks():
     check("tidy: clean repo exits 0", out.returncode == 0)
 
 
+def guard_checks():
+    """STATUS guard: removed, unmoved STATUS text is saved automatically."""
+    def lines(tag, n):
+        return "".join("- {} item {} with enough words to count as real state\n".format(tag, i)
+                       for i in range(n))
+
+    def autosave(repo):
+        d = os.path.join(repo, ".handoff", "handoffs")
+        if not os.path.isdir(d):
+            return ""
+        out = ""
+        for name in sorted(os.listdir(d)):
+            if name.endswith("-status-autosave.md"):
+                with open(os.path.join(d, name)) as fh:
+                    out += fh.read()
+        return out
+
+    def start(repo, body):
+        write(repo, os.path.join(".handoff", "STATUS.md"), body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "status")
+        s = sid()
+        run_hook("sessionstart.py", {"cwd": repo, "session_id": s})
+        return s
+
+    def stop(repo, s, active=False):
+        return context_of(run_hook("stop.py", {"cwd": repo, "session_id": s,
+                                               "stop_hook_active": active})[0]) or ""
+
+    # A careless rewrite drops ~900 characters: saved verbatim, agent told.
+    repo = make_repo()
+    s = start(repo, "# Status\n" + lines("keep", 2) + lines("drop", 14))
+    write(repo, os.path.join(".handoff", "STATUS.md"), "# Status\n" + lines("keep", 2))
+    ctx = stop(repo, s)
+    saved = autosave(repo)
+    check("guard: big unmoved removal is saved verbatim",
+          "drop item 13 with enough words" in saved and "keep item 0" not in saved)
+    check("guard: agent is told what was saved", "were saved verbatim" in ctx)
+    check("guard: converges (second stop saves nothing new)",
+          "were saved verbatim" not in stop(repo, s) and autosave(repo) == saved)
+
+    # A small in-place slot edit stays quiet: no autosave file.
+    repo = make_repo()
+    s = start(repo, "# Status\n" + lines("keep", 2) + lines("drop", 2))
+    write(repo, os.path.join(".handoff", "STATUS.md"), "# Status\n" + lines("keep", 2))
+    stop(repo, s)
+    check("guard: small edit creates no autosave", autosave(repo) == "")
+
+    # Lines moved to CHANGELOG count as moved: nothing saved.
+    repo = make_repo()
+    s = start(repo, "# Status\n" + lines("keep", 1) + lines("drop", 14))
+    write(repo, os.path.join(".handoff", "STATUS.md"), "# Status\n" + lines("keep", 1))
+    write(repo, os.path.join(".handoff", "CHANGELOG.md"), "# Changelog\n" + lines("drop", 14))
+    stop(repo, s)
+    check("guard: moved lines are not re-saved", autosave(repo) == "")
+
+    # Another session adds lines mid-session; this session overwrites STATUS from
+    # its stale copy. The pre-edit snapshot catches the other session's lines.
+    repo = make_repo()
+    s = start(repo, "# Status\n" + lines("keep", 2))
+    write(repo, os.path.join(".handoff", "STATUS.md"),
+          "# Status\n" + lines("keep", 2) + lines("other", 14))
+    run_hook("pre_edit_context.py", {"cwd": repo, "session_id": s,
+                                     "tool_name": "Write",
+                                     "tool_input": {"file_path": ".handoff/STATUS.md"}})
+    write(repo, os.path.join(".handoff", "STATUS.md"), "# Status\n" + lines("keep", 2))
+    stop(repo, s)
+    check("guard: concurrent session's lines saved via pre-edit snapshot",
+          "other item 9 with enough words" in autosave(repo))
+
+    # While continuing from a stop hook the guard still saves, silently.
+    repo = make_repo()
+    s = start(repo, "# Status\n" + lines("drop", 14))
+    write(repo, os.path.join(".handoff", "STATUS.md"), "# Status\n- short\n")
+    out, code = run_hook("stop.py", {"cwd": repo, "session_id": s,
+                                     "stop_hook_active": True})
+    check("guard: saves silently while stop_hook_active",
+          out == "" and code == 0 and "drop item 0" in autosave(repo))
+
+
 def lint_checks():
     # Clean scaffold -> exit 0.
     repo = make_repo()
@@ -931,6 +1011,7 @@ def main():
     handoffs_checks()
     lint_checks()
     budget_checks()
+    guard_checks()
     large_session_checks()
     inventory_checks()
     commit_reminder_checks()

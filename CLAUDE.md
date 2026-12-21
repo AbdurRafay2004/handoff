@@ -111,6 +111,13 @@ regressions against them.
    Claude relative file paths resolve against the project root; Codex patch paths
    resolve against `cwd`. Resolve symlinks before checking the boundary, and stop
    the walk-up at the root. Preserve these checks (original fix: commit d6810e4).
+7. **The STATUS guard only appends.** SessionStart and PreToolUse (on an edit to
+   `.handoff/STATUS.md`) copy STATUS into the session temp dir; Stop compares those
+   snapshots with STATUS now, CHANGELOG and `handoffs/`, and when removed, unmoved text
+   reaches `STATUS_GUARD_MIN_CHARS` it appends it verbatim to
+   `.handoff/handoffs/YYYY-MM-DD-status-autosave.md`. That file is the only thing a
+   hook ever writes into a repo; it never overwrites, runs even when
+   `stop_hook_active` (silently), and converges because saved lines count as moved.
 6. **Changes under `.handoff/` are excluded** from the Stop hook's "new work" set, so
    updating state doesn't itself trigger a documentation nudge. New uncommitted
    state edits can trigger the separate commit reminder in the same Stop hook.

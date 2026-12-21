@@ -190,6 +190,12 @@ A few small mechanisms that don't show up until they save you:
   migrations, auth, billing, `.env` and the like, and the end-of-turn check
   asks whether this was treated with the care it deserves. The pattern list
   is per-repo configurable via `.handoff/SENTINELS`.
+- **STATUS can't be silently erased.** Each session snapshots STATUS at start and
+  just before every edit to it. At turn end, if 500+ characters left STATUS without
+  landing in CHANGELOG or a handoff note (a careless rewrite, or one session
+  overwriting another's lines), the Stop hook saves them verbatim to
+  `handoffs/YYYY-MM-DD-status-autosave.md` and tells the agent. Small in-place slot
+  edits stay quiet. Git history remains the final backstop.
 - **Status bloat is policed.** `STATUS.md` loads every session, so it's a tax
   if it grows. Its budget is 25 lines **and** 3,000 characters, 300 per line
   (line counts alone let one 5,000-character line pass). Over budget, SessionStart

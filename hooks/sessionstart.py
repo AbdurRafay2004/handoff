@@ -21,7 +21,7 @@ from _common import (  # noqa: E402
     read_stdin_json, project_root, agent_base, has_handoff, read_file,
     data_dir, marker_seen, marker_set, emit, _short,
     git_status_codes, git_head, save_baseline, load_baseline, plugin_version,
-    status_size, status_over_budget, status_excerpt,
+    status_size, status_over_budget, status_excerpt, status_snapshot,
     STATUS_MAX_LINES, STATUS_MAX_CHARS, STATUS_MAX_LINE_CHARS,
 )
 
@@ -128,6 +128,7 @@ def main():
         if codes is not None:
             save_baseline(session_id, git_head(root), codes)
 
+        status_snapshot(session_id, root)
         base = agent_base(root)
         parts = []
         for name in ("STATUS.md", "RULES.md"):

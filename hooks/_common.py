@@ -3,6 +3,7 @@
 Every hook is fail-safe: on any error it prints nothing and exits 0, so a bug
 here can never break the user's session.
 """
+import datetime
 import hashlib
 import json
 import os
@@ -19,6 +20,12 @@ AGENT_DIR = ".handoff"
 STATUS_MAX_LINES = 25
 STATUS_MAX_CHARS = 3000
 STATUS_MAX_LINE_CHARS = 300
+# STATUS guard: text removed from STATUS this session that landed nowhere else
+# (CHANGELOG, handoffs/) is saved automatically once it reaches this size, so a
+# careless rewrite or a concurrent overwrite can't silently erase state. Small
+# in-place slot edits stay below it and create no archive.
+STATUS_GUARD_MIN_CHARS = 500
+STATUS_GUARD_READ_CAP = 4 * 1024 * 1024
 
 
 def read_stdin_json():
@@ -98,6 +105,95 @@ def status_excerpt(text):
         used += len(ln) + 1
     excerpt = "\n".join(out)
     return excerpt, max(0, len(text) - used)
+
+
+def status_snapshot(session_id, root):
+    """Remember STATUS.md as it is now (session start, or just before an edit).
+
+    Stored raw in the session dir, one file per distinct content. Fail-safe.
+    """
+    try:
+        path = os.path.join(root, AGENT_DIR, "STATUS.md")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        if not text.strip():
+            return
+        snap = _session_file(session_id, "status-snap-" + _short(text) + ".md")
+        if not os.path.exists(snap):
+            with open(snap, "w", encoding="utf-8") as fh:
+                fh.write(text)
+    except Exception:
+        pass
+
+
+def _guard_line(line):
+    """Stripped line worth guarding, or None (blank, headings, tiny slot fillers)."""
+    s = line.strip()
+    if len(s) < 12 or s.startswith("#"):
+        return None
+    return s
+
+
+def status_guard(session_id, root):
+    """Save STATUS text removed this session that was not moved anywhere.
+
+    Compares every snapshot taken this session (start + before each edit) with
+    STATUS.md now, CHANGELOG.md and handoffs/*.md. If the removed, unmoved text
+    reaches STATUS_GUARD_MIN_CHARS, appends it verbatim to
+    handoffs/YYYY-MM-DD-status-autosave.md and returns (relative path, line
+    count, char count); otherwise None. Converges: once saved, the lines count
+    as moved. Fail-safe: any error -> None.
+    """
+    try:
+        sdir = session_marker_dir(session_id)
+        snaps = sorted(n for n in os.listdir(sdir) if n.startswith("status-snap-"))
+        if not snaps:
+            return None
+        base = os.path.join(root, AGENT_DIR)
+        current = read_file(os.path.join(base, "STATUS.md")) or ""
+        known = {_guard_line(ln) for ln in current.split("\n")}
+        hdir = os.path.join(base, "handoffs")
+        sources = [os.path.join(base, "CHANGELOG.md")]
+        if os.path.isdir(hdir):
+            sources += [os.path.join(hdir, n) for n in sorted(os.listdir(hdir))
+                        if n.endswith(".md")]
+        pool, used = [], 0
+        for src in sources:
+            body = read_file(src) or ""
+            if used + len(body) > STATUS_GUARD_READ_CAP:
+                break
+            pool.append(body)
+            used += len(body)
+        moved_text = "\n".join(pool)
+        dropped, seen = [], set()
+        for name in snaps:
+            with open(os.path.join(sdir, name), encoding="utf-8") as fh:
+                for ln in fh.read().split("\n"):
+                    s = _guard_line(ln)
+                    if not s or s in known or s in seen:
+                        continue
+                    seen.add(s)
+                    if s not in moved_text:
+                        dropped.append(ln.rstrip())
+        chars = sum(len(d) for d in dropped)
+        if chars < STATUS_GUARD_MIN_CHARS:
+            return None
+        os.makedirs(hdir, exist_ok=True)
+        rel = os.path.join(AGENT_DIR, "handoffs", "{}-status-autosave.md".format(
+            datetime.date.today().isoformat()))
+        dest = os.path.join(root, rel)
+        header = ("" if os.path.exists(dest) else
+                  "# STATUS autosave\n\nLines removed from STATUS.md that were not "
+                  "moved to CHANGELOG.md or a handoff note, saved verbatim by the "
+                  "handoff Stop hook. Move what still matters into STATUS / tasks / "
+                  "CHANGELOG, then delete this file.\n")
+        with open(dest, "a", encoding="utf-8") as fh:
+            fh.write(header + "\n## Saved {} (session {})\n\n".format(
+                datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                _short(str(session_id))[:8]) + "\n".join(dropped) + "\n")
+        return rel, len(dropped), chars
+    except Exception:
+        return None
 
 
 def read_file(path):

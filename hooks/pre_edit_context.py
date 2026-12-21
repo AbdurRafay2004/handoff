@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
     read_stdin_json, project_root, read_file, session_marker_dir,
-    marker_seen, marker_set, emit, _short, AGENT_DIR,
+    marker_seen, marker_set, emit, _short, AGENT_DIR, status_snapshot,
 )
 
 TASKS_ROOT_ALLOWED = ("WORKFLOW.md", "TEMPLATE.md")
@@ -121,7 +121,11 @@ def main():
     # and after a /compact the earlier correction is gone from context, so a
     # once-per-session cap would let repeat writes land unchallenged.
     sdir = session_marker_dir(payload.get("session_id"))
+    status_abs = os.path.realpath(os.path.join(root, AGENT_DIR, "STATUS.md"))
     for file_path in paths:
+        fp = file_path if os.path.isabs(file_path) else os.path.join(root, file_path)
+        if os.path.realpath(fp) == status_abs:
+            status_snapshot(payload.get("session_id"), root)
         stray = misfiled_task_write(file_path, root)
         if stray:
             parts.append(

@@ -39,7 +39,7 @@ from _common import (  # noqa: E402
     save_baseline, last_nudge_signature, set_nudge_signature, signature,
     git_amendable_head,
     read_file, session_marker_dir, marker_seen, marker_set, _short,
-    status_size, status_over_budget,
+    status_size, status_over_budget, status_guard,
     STATUS_MAX_LINES, STATUS_MAX_CHARS, STATUS_MAX_LINE_CHARS,
 )
 
@@ -192,21 +192,34 @@ def main():
     if not payload:
         return
 
-    # Loop-breaker 1: don't act while already continuing from a stop hook.
-    if payload.get("stop_hook_active"):
-        sys.exit(0)
-
     root = project_root(payload)
     if not has_handoff(root):
         sys.exit(0)
 
+    # STATUS guard runs on every Stop, even while continuing from a stop hook:
+    # saving removed text is a safety net, not a nudge. It converges (saved lines
+    # count as moved), so it cannot loop.
+    saved = status_guard(payload.get("session_id"), root)
+
+    # Loop-breaker 1: don't nudge while already continuing from a stop hook.
+    if payload.get("stop_hook_active"):
+        sys.exit(0)
+
+    guard_note = None
+    if saved:
+        guard_note = ("handoff: {} line{} ({:,} characters) removed from STATUS.md this "
+                      "session were not moved anywhere, so they were saved verbatim to {}. "
+                      "Check nothing valuable was lost: move what still matters into "
+                      "STATUS / tasks / CHANGELOG, then commit or delete that file.".format(
+                          saved[1], "" if saved[1] == 1 else "s", saved[2], saved[0]))
     large = large_session_note(payload, payload.get("session_id"))
     fresh = freshness_message(root, payload.get("session_id"))
-    if not large and not fresh:
+    if not large and not fresh and not guard_note:
         sys.exit(0)
     if large:
         marker_set(large[0])
-    emit("Stop", "\n\n".join(part for part in (fresh, large and large[1]) if part))
+    emit("Stop", "\n\n".join(part for part in (guard_note, fresh, large and large[1])
+                                if part))
 
 
 def freshness_message(root, session_id):
