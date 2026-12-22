@@ -25,5 +25,6 @@ truth for Rule 12 (verify before reporting completion).**
 - `<how and where it deploys>`
 
 ## Verification (Rule 12)
-Run these before claiming work is complete; record expected results:
+Run the ones your change can affect before claiming work is complete, once on the
+final code; record expected results:
 - `<command>` — expected: `<result>`

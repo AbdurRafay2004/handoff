@@ -58,11 +58,12 @@ Auto-resolve only trivial conflicts (lockfiles, changelog ordering). Anything
 ambiguous: stop and use the `resolving-merge-conflicts` skill (installed
 separately) — never guess a conflict resolution.
 
-**Verification gate — no completion claims without fresh verification evidence.**
+**Verification gate — evidence must match the code being shipped.**
 If ANY code changed after the last test run (review fixes, conflict resolution),
-re-run the tests and paste fresh output. "Should work now" → run it. "I'm
+re-run the affected tests and report the result. If nothing changed, the last
+result stands. "Should work now" → run it. "I'm
 confident" → confidence is not evidence. "I tested earlier" → code changed since
-then. Stale output is not acceptable; trivial changes break production too.
+then. Trivial changes break production too.
 
 **Readiness gate (before merge):**
 - Failing tests or failing CI → **blocker**. Never merge red.

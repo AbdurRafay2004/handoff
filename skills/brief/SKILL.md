@@ -18,8 +18,8 @@ edge cases, failure paths — then stop asking. Don't design the universe.
 - **T2 (standard):** ask targeted questions only where requirements are unclear.
   Draft a 3–6 line scope summary for the workflow's combined brief/plan review.
   No separate brief sign-off and no document needed.
-- **T3 (risky — money/auth/data/migrations):** full interrogation, written spec,
-  explicit approval before planning.
+- **T3 (risky — money/auth/data/migrations):** full interrogation, then a written
+  spec with a numbered pass list. The user approves it once, before building.
 
 ## The process
 
@@ -28,7 +28,7 @@ recent commits, `.handoff/` state if present. If a question can be answered
 by exploring the codebase, explore the codebase instead of asking.
 
 > If that exploration turns broad (vs. a few targeted greps), it's a delegate
-> trigger — ask the user delegate-or-inline first (`delegate` skill).
+> trigger — decide and say so in one line (`delegate` skill).
 
 **Read the code before you ask.** Before asking anything the code could
 answer, gather at least one piece of evidence — grep the symbol, read the
@@ -61,8 +61,9 @@ doesn't need.
 **Present the design, scaled to complexity** — a few sentences for simple
 work, sections for nuanced work (architecture, components, data flow, error
 handling, testing). For T2, collect feedback in the combined brief/plan review
-rather than asking for approval of each section. For T3, validate major
-sections incrementally. Go back and clarify when something doesn't make sense.
+rather than asking for approval of each section. For T3, settle the decisions
+that change the design as they come up, then ask for one approval of the whole
+spec. Go back and clarify when something doesn't make sense.
 
 **Design for isolation and clarity.** Break the system into units with one
 clear purpose each, communicating through well-defined interfaces. For each
@@ -79,11 +80,16 @@ but don't propose unrelated refactoring.
 
 Open with a one-line **impact/effort call** (high-impact/low-effort → do now;
 low-impact/high-effort → question the spec itself) so the reader knows whether
-the work earns its cost. Give every requirement **testable acceptance
-criteria** — numbered, pass/fail, no subjective language:
+the work earns its cost. Then state the goal, what must stay the same, and the
+**pass list**: numbered acceptance criteria, each pass/fail, with no subjective
+language and a note on how it will be checked. The list is what the result is
+judged by, so leave out how to build it:
 
 - ✅ "Expired orders return HTTP 410 for all 4 user roles"
 - ❌ "The feature works correctly" / "edge cases are handled"
+
+For migrations and money, add the worked examples, undo and dry run described in
+the `plan` skill.
 
 Save to `docs/specs/YYYY-MM-DD-<topic>.md` (user preferences override) and
 self-review it with fresh eyes:
@@ -95,14 +101,14 @@ self-review it with fresh eyes:
    make it explicit.
 
 Fix issues inline, then ask the user to review the spec before proceeding.
-For T3, get spec approval before planning.
+For T3, this is the only approval before building.
 
 ## Key principles
 
 - One question at a time; multiple choice preferred; recommendation attached.
 - Explore the codebase instead of asking what it can answer.
 - YAGNI ruthlessly. Explore 2–3 alternatives before settling.
-- Validate unclear decisions early; avoid separate section approvals for T2.
+- Validate unclear decisions early; avoid separate section approvals.
 - Surface failure paths early; they are where specs go wrong.
 - Stop when the load-bearing decisions are settled.
 

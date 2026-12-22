@@ -53,8 +53,8 @@ repeat. Each test responds to what the previous cycle taught you.
 Read the nearest `CONTEXT.md` / `.handoff/context/` so test names match the
 project's domain language. Then, before any code:
 
-- Confirm with the user what interface changes are needed.
-- Confirm which behaviors to test — **you can't test everything**; focus on
+- Take interface changes from the approved spec; ask only if it doesn't settle them.
+- Choose which behaviors to test from the pass list — **you can't test everything**; focus on
   critical paths and complex logic, not every edge case. (This is the PM
   decision: which failures are expensive?)
 - Look for deep-module opportunities — small interface, deep implementation
@@ -76,8 +76,8 @@ GREEN → verify it passes → next.
 - **Verify RED is mandatory.** If the new test passes immediately, it's
   testing existing behavior — fix the test. If it errors (rather than fails),
   fix the error until it fails correctly.
-- **Verify GREEN completely:** the new test passes, all other tests still
-  pass, output pristine. Test fails → fix the code, not the test.
+- **Verify GREEN completely:** the new test passes, the tests for the affected
+  area still pass, output pristine. The full suite runs once, at the end. Test fails → fix the code, not the test.
 
 ### 4. Refactor (only on green)
 
@@ -127,7 +127,7 @@ test('retry works', async () => {
 [ ] Test would survive an internal refactor
 [ ] Watched it fail, for the expected reason
 [ ] Minimal code to pass; nothing speculative
-[ ] All tests green, output pristine
+[ ] Affected tests green, output pristine
 ```
 
 ## Common rationalizations

@@ -23,12 +23,11 @@ cost only when it buys something.
 4. **Isolated large workstream (T3):** big enough that a fresh, focused
    context outperforms a crowded one.
 
-When a trigger fires, **stop and ask with the host's available question tool
-or a short chat question** (`AskUserQuestion` in Claude Code): name the task, why it
-triggered, a suggested model tier, and delegate-or-inline as options. Never
-decide silently in either direction. This applies at the trigger point, whenever
-it fires — including in the middle of another skill's process. (Doesn't apply to
-the anti-triggers below.)
+When a trigger fires, **decide yourself and say so in one line**: what you are
+delegating or keeping inline, why, and the model tier. Then carry on without
+waiting for an answer. Use the cheapest model that can do the job well, and don't
+start more agents at once than the user's limits allow. If host or user
+instructions say to ask before delegating, follow those.
 
 **Anti-triggers — do it inline instead:**
 - Small, sequential, or interdependent work.
@@ -75,8 +74,11 @@ A subagent inherits none of your session. You construct exactly what it needs:
 ## Integrating results
 
 - **Verify, don't trust.** An agent's "success" report is a claim, not
-  evidence — check the diff, run the affected tests yourself (see
-  `verify-done`). Agents can make systematic errors.
+  evidence. Check the diff, and see the test output or run the affected tests
+  once (see `verify-done`). Agents can make systematic errors.
+- **Think independently.** An objection or finding from another agent is also a
+  claim. Confirm it in the code before you act on it, and don't stop or ask for
+  permission because an agent disagrees. Only the user's gates stop the work.
 - Read each summary; check for conflicts between concurrent agents' changes;
   run the full affected suite after integrating.
 - **One fixer for all findings, not one per finding.** If review/verification
@@ -91,7 +93,7 @@ back to you, or you presenting a tier gate to the user. Two rules:
 - **Push right.** Defer a checkpoint as late as it will go, so whoever waits
   is asked once, late, with maximum work already done. A subagent that comes
   back to ask what it could have discovered itself wasted its dispatch; a T3
-  approval gate should arrive with the plan complete, not in fragments.
+  approval gate should arrive with the spec complete, not in fragments.
 - **Arrive decision-ready.** A checkpoint presents a synthesized decision,
   never raw output: what was produced, why, the recommendation, a pointer to
   the artifact. Demand this shape in the dispatch prompt's "expected return";
@@ -101,9 +103,10 @@ back to you, or you presenting a tier gate to the user. Two rules:
 
 ## Review scaling
 
-Independent review passes (a separate reviewer agent over the diff) are a
-**T3 tool** — worth it for money/auth/data/migration work. They are not a
-default. For T1/T2, mechanical verification (typecheck, tests, lint) plus your
+An independent review pass (a separate reviewer agent over the diff) is a
+**T3 tool** — worth it for money/auth/data/migration work. Use one reviewer and
+one pass, given the spec and the diff, and asked to break the result. Run a
+second pass only if the first found something serious. It is not a default. For T1/T2, mechanical verification (typecheck, tests, lint) plus your
 own read of the diff is the right-sized gate.
 
 *Adapted from superpowers (MIT, © 2025 Jesse Vincent); see ATTRIBUTION.md.*

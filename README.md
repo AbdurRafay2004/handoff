@@ -218,7 +218,7 @@ The core one, `workflow`, sorts every task into a tier:
 |---|---|---|
 | **T1** | fix a typo, tweak styling | just edits it, checks it compiles, done |
 | **T2** | a normal feature | brief and short plan together, one approval, build, test what changed, review |
-| **T3** | money, auth, user data, migrations | written plan you approve, tests first, security review, proof it works |
+| **T3** | money, auth, user data, migrations | one spec you approve with a numbered pass list, tests first, security review, a fresh reviewer, proof for every item |
 
 So a two-line fix never gets buried in ceremony, and a payment change never
 skips review. Thirteen companion skills cover the techniques: writing a brief,
@@ -235,8 +235,9 @@ approve. On Codex it reports and leaves the edits to you.
 
 For normal T2 work, you review what you want, how the agent will do it, and how
 it will check the result in one proposal. If you already approved that scope
-and approach, the agent continues without asking again. Risky T3 work keeps
-separate spec and plan approvals.
+and approach, the agent continues without asking again. For risky T3 work you
+approve one spec with a numbered pass list before building, and every item on it
+needs evidence before the work counts as done.
 
 The workflow and default rules also guide the agent to write clear, connected
 explanations: start with the result, explain why it matters, and keep useful

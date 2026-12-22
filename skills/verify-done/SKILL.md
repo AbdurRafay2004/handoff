@@ -9,10 +9,20 @@ Part of the **Verify** phase — see the `workflow` skill for tiers and sequenci
 
 Claiming work is complete without verification is dishonesty, not efficiency.
 
-**The Iron Law: NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE.**
+**The Iron Law: NO COMPLETION CLAIMS WITHOUT VERIFICATION EVIDENCE FOR THE CURRENT CODE.**
 
-If you haven't run the verification command in this message, you cannot claim
-it passes.
+If the command hasn't passed since the last change to the code it covers, you
+cannot claim it passes. If it has, that result stands: don't run it again.
+
+## How much to check
+
+- **T1/T2:** run the tests for what you changed while you work. Run the full
+  suite once, at the end. Rerun only what a later change could have broken.
+- **T3, and bugs that are hard to reproduce:** check as much as the risk needs.
+- **Skip checks the change can't affect,** such as a deploy dry run when no
+  deploy config or bundled code changed. Say what you skipped if it matters.
+- Don't benchmark, compare old and new, or repeat a passing check for extra
+  confidence unless the task calls for it.
 
 ## Why this matters more here
 
@@ -28,7 +38,7 @@ more than ten honest "it's not working yet"s.
 BEFORE claiming any status or expressing satisfaction:
 
 1. IDENTIFY: what command proves this claim?
-2. RUN: the FULL command (fresh, complete)
+2. RUN: the FULL command, unless it already passed on the current code
 3. READ: full output, exit code, failure count
 4. VERIFY: does the output confirm the claim?
    - NO  → state the actual status, with the evidence
@@ -42,7 +52,7 @@ Skip any step = lying, not verifying.
 
 | Claim | Requires | Not sufficient |
 |-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
+| Tests pass | Test command output: 0 failures | A run from before the last change, "should pass" |
 | Typecheck clean | `tsc --noEmit`: exit 0 | Editor showed no squiggles |
 | Linter clean | Linter output: 0 errors | Partial check |
 | Build succeeds | Build command: exit 0 | Linter passing, logs look fine |
@@ -57,7 +67,7 @@ Skip any step = lying, not verifying.
 separate axes:
 
 - **Spec axis** — does the diff match what was asked? The spec source is the
-  `brief` output (or the plan file from `plan`). Walk the diff against it line
+  `brief` output; for T3, its pass list. Walk the diff against it line
   by line and report: (a) requirements missing or partial, (b) behavior nobody
   asked for (scope creep), (c) requirements that look implemented but wrong.
 - **Standards axis** — does the code follow this repo's conventions
@@ -69,8 +79,8 @@ convention break. A change can pass one axis and fail the other — merging the
 reports lets one axis mask the other. If there is no brief or plan, say "no
 spec available" in the report; don't invent one.
 
-At T3, the two axes MAY run as parallel subagents (see `delegate`) so neither
-pollutes the other's context; aggregate their findings without merging.
+At T3, one fresh reviewer (see `delegate`) covers both axes and tries to break
+the result. Confirm its findings in the code before fixing them.
 
 ## QA tiers (anything with a browser surface)
 
@@ -92,11 +102,13 @@ vars, images, third-party integrations), check
 
 Every completion claim ships with evidence the user can judge directly:
 
-- The exact commands run and their trimmed output (pass/fail counts, exit code).
+- The commands run and their result in a line each (pass/fail counts, exit code).
 - For UI changes: a screenshot or a preview URL they can click through.
 - For behavior changes: what to do to see it working ("submit the form empty —
   you'll now see the error message").
-- For T3 work: the checklist of spec requirements, each marked verified.
+- For T3 work: the pass list, each item marked with its evidence. An item without
+  evidence is reported as not verified, and the work isn't done.
+- What is still weak or could not be checked.
 
 "The code looks correct" is not evidence. Show the thing working.
 
@@ -144,6 +156,6 @@ committing, PR creation, or moving to the next task; before reporting a
 subagent's work as done. Applies to paraphrases and implications, not just the
 exact words.
 
-Run the command. Read the output. THEN claim the result. Non-negotiable.
+Run the command once on the final code. Read the output. THEN claim the result.
 
 *Adapted from superpowers (MIT, © 2025 Jesse Vincent), mattpocock-skills (MIT, © 2026 Matt Pocock), and rampstack-skills (MIT, © 2026 RampStack Co.); see ATTRIBUTION.md.*

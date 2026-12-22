@@ -11,15 +11,15 @@ These ship with handoff and apply regardless of stack.
 1. Don't read or modify unrelated parts of the repo unless the task requires it.
 2. Don't delete, overwrite, or revert user changes unless explicitly asked.
 3. Prefer small, focused changes that match existing architecture and naming.
+   Fix other copies of the same bug; list unrelated problems and leave them alone.
 4. Never `git add -A` / `git add .` for a scoped commit — stage only files you changed.
 5. Don't assume project behavior that isn't documented or visible in code.
 6. Ask before turning an unclear preference into a permanent rule.
 7. On a delegate trigger (broad search/mapping, verbose output, parallel or
-   isolated work), stop and ask delegate-or-inline via the host's available
-   question tool (or a short chat question) with a
-   suggested model tier — never decide silently, even mid-skill. Small,
-   sequential, or interdependent edits stay inline without asking. (See the
-   `delegate` skill.)
+   isolated work), decide delegate-or-inline yourself and say so in one line with
+   the model tier; don't wait for an answer. Check a subagent's claims before
+   acting on them. Small, sequential, or interdependent edits stay inline. (See
+   the `delegate` skill.)
 
 ### State
 8. Update `STATUS.md` and `CHANGELOG.md` whenever code or configuration changed —
@@ -41,7 +41,9 @@ These ship with handoff and apply regardless of stack.
 
 ### Verification
 12. Verify behavior with the project's verify commands (see `context/TECH_STACK.md`)
-    before reporting completion.
+    before reporting completion. T1/T2: affected tests while working, the full
+    suite once at the end, and no rerun unless the code changed since. T3: check
+    as much as the risk needs.
 
 ### Communication
 13. Write so the user can understand the answer on the first reading. Lead with
@@ -57,6 +59,7 @@ These ship with handoff and apply regardless of stack.
     steps when helpful. Keep enough explanation for the answer to make sense.
     Before sending, reread for meaning and flow; rewrite sentences the user
     would need to decode.
+    Keep reports short, and end with at most one question.
 
 ## Project-Specific Rules
 <!-- Populated by `/handoff:setup` discovery and as the user establishes rules.

@@ -111,7 +111,7 @@ codebase, read reference implementations completely (don't skim), and list every
 difference, however small — don't assume "that can't matter."
 
 > A broad search for those examples (vs. a couple of targeted greps) is a
-> delegate trigger — ask the user delegate-or-inline first (`delegate` skill).
+> delegate trigger — decide and say so in one line (`delegate` skill).
 
 ## Phase 4 — Instrument and test hypotheses
 

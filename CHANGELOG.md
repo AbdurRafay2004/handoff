@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+Less process for models that already check their own work; the gates stay.
+
+- T3 has one approval before building: a spec with a numbered pass list. The
+  separate plan approval and the "complete code in every step" rule are gone.
+  Migrations and money also need worked examples, a tested undo and a dry run.
+- T3 Verify adds one fresh reviewer who gets the spec and the diff. Every
+  pass-list item needs evidence.
+- A passing check stands until code it covers changes. T1/T2 run affected tests
+  while working and the full suite once at the end; irrelevant checks are skipped.
+- Delegation: the agent decides and says so in one line instead of asking each
+  time, and confirms other agents' claims before acting on them.
+- `workflow` adds effort by tier, a scope rule (fix copies of the same bug, list
+  the rest) and shorter reports with at most one question.
+- Templates: RULES 3, 7, 12 and 16 and the TECH_STACK verification line match.
+  Existing installs keep their own copies until refreshed.
+
 ## 2.8.3 — 2026-12-21
 
 - Lint: a backticked name without a folder counts as a file only when it ends in a
