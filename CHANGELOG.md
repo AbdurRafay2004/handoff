@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.9.0 — 2026-12-22
 
 Less process for models that already check their own work; the gates stay.
 
